@@ -1,13 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Coins, Lightbulb, RefreshCw, ScrollText, Send, UserRound, WifiOff } from "lucide-react";
+import { BookPlus, Bot, Coins, Lightbulb, RefreshCw, ScrollText, Send, UserRound, WifiOff } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { TextareaField } from "@/components/form-field";
+import { Markdown } from "@/components/markdown";
 import { PageHeading } from "@/components/page-heading";
 import { PixelField } from "@/components/pixel-field";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,7 @@ import { ChatStreamError } from "@/modules/chat/services/chat-socket";
 import { chatSchema, type ChatFormData } from "@/modules/chat/schemas/chat.schema";
 import type { ChatMessage, ChatSocketStatus } from "@/modules/chat/types/chat.types";
 import { useDevlogEntries } from "@/modules/devlog/hooks/use-devlog";
+import { draftFromAnswer, saveDevlogDraft } from "@/modules/devlog/lib/devlog-draft";
 import { useTokenBalance } from "@/modules/tokens/hooks/use-tokens";
 
 const SUGGESTIONS = [
@@ -80,16 +83,19 @@ function AssistantText({ content, onComplete }: { content: string; onComplete?: 
     return () => window.clearTimeout(timer);
   }, [complete, onComplete, reduced, visibleWords, words.length]);
 
-  return <p className="whitespace-pre-wrap break-words" aria-label={content} onClick={() => setVisibleWords(words.length)} title={complete ? undefined : "Clique para mostrar a resposta completa"}>{complete ? content : words.slice(0, visibleWords).join("")}</p>;
+  return <div aria-label={content} onClick={() => setVisibleWords(words.length)} title={complete ? undefined : "Clique para mostrar a resposta completa"}><Markdown content={complete ? content : words.slice(0, visibleWords).join("")} /></div>;
 }
 
-function MessageBubble({ message, onTypingComplete, typing = true }: { message: ChatMessage; onTypingComplete?: () => void; typing?: boolean }) {
+function MessageBubble({ message, onTypingComplete, typing = true, onSaveToDevlog }: { message: ChatMessage; onTypingComplete?: () => void; typing?: boolean; onSaveToDevlog?: () => void }) {
   const reduced = useReducedMotion();
   return <motion.article layout="position" initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.18, ease: "easeOut" }} aria-label={message.role === "user" ? "Você" : "Assistente"} className={cn("flex gap-3 will-change-[opacity,transform]", message.role === "user" && "justify-end")}>
     {message.role === "assistant" && <Bot aria-hidden="true" className="mt-1 size-5 shrink-0 text-lime-400" />}
     <div className={cn("min-w-0 max-w-2xl rounded-xl border px-4 py-3 text-sm leading-6", message.role === "assistant" ? "border-zinc-800 bg-zinc-950" : "border-lime-400/30 bg-lime-400/10")}>
-      {message.role === "assistant" && typing ? <AssistantText content={message.content} onComplete={onTypingComplete} /> : <p className="whitespace-pre-wrap break-words">{message.content}</p>}
-      {typeof message.tokensUsed === "number" && <p className="mt-2 font-mono text-[11px] text-zinc-500" title={message.role === "user" ? "Tokens de entrada: sistema, contexto, histórico e sua mensagem" : "Tokens gerados na resposta"}>{message.tokensUsed.toLocaleString("pt-BR")} tokens</p>}
+      {message.role === "assistant" ? (typing ? <AssistantText content={message.content} onComplete={onTypingComplete} /> : <Markdown content={message.content} />) : <p className="whitespace-pre-wrap break-words">{message.content}</p>}
+      {(typeof message.tokensUsed === "number" || onSaveToDevlog) && <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        {typeof message.tokensUsed === "number" && <p className="font-mono text-[11px] text-zinc-500" title={message.role === "user" ? "Tokens de entrada: sistema, contexto, histórico e sua mensagem" : "Tokens gerados na resposta"}>{message.tokensUsed.toLocaleString("pt-BR")} tokens</p>}
+        {onSaveToDevlog && <button type="button" onClick={onSaveToDevlog} className="ml-auto inline-flex items-center gap-1.5 rounded-sm border border-lime-400/25 bg-lime-400/[0.06] px-2 py-1 font-mono text-[11px] text-lime-300 transition-colors hover:border-lime-400/50 hover:bg-lime-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"><BookPlus aria-hidden="true" className="size-3.5" />Levar para o devlog</button>}
+      </div>}
     </div>
     {message.role === "user" && <UserRound aria-hidden="true" className="mt-1 size-5 shrink-0 text-zinc-400" />}
   </motion.article>;
@@ -128,6 +134,13 @@ export function ChatView() {
 
   useEffect(() => { updateNearBottom(); window.addEventListener("scroll", updateNearBottom, { passive: true }); return () => window.removeEventListener("scroll", updateNearBottom); }, [updateNearBottom]);
   const messages = useMemo(() => chatHistory.data?.messages ?? [], [chatHistory.data?.messages]);
+  const router = useRouter();
+  // Leva a resposta para o formulário do Devlog: o título vem da pergunta anterior e a pessoa revisa antes de salvar.
+  const saveToDevlog = (index: number) => {
+    const question = messages.slice(0, index).findLast((item) => item.role === "user")?.content;
+    if (saveDevlogDraft(draftFromAnswer(question, messages[index].content))) router.push("/devlog");
+    else setServerError("Não foi possível levar a resposta para o devlog. Copie o texto e cole no formulário.");
+  };
   // Mensagens que já existiam ao abrir a tela aparecem prontas; só respostas novas fazem a animação de digitação.
   const initialIdsRef = useRef<ReadonlySet<string> | null>(null);
   if (initialIdsRef.current === null && chatHistory.data) initialIdsRef.current = new Set(chatHistory.data.messages.map((item) => item.id));
@@ -181,12 +194,12 @@ export function ChatView() {
         <div className="relative text-center"><span aria-hidden="true" className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl border border-lime-400/25 bg-lime-400/10 shadow-[0_0_24px_rgb(163_230_53/0.18)]"><Bot className="size-6 text-lime-300" /></span><h2 className="text-lg font-semibold tracking-tight">Comece uma conversa</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Peça ajuda com uma mecânica, organize decisões ou transforme seu progresso em notas de atualização.</p></div>
         <div className="relative mt-6 grid grid-cols-2 gap-2 sm:gap-3">{SUGGESTIONS.map((item) => <SuggestionButton key={item.title} {...item} onPick={pickPrompt} />)}</div>
       </div>}
-      {messages.map((message) => <MessageBubble key={message.id} message={message} onTypingComplete={followEnd} typing={!streamedIds.has(message.id) && !initialIdsRef.current?.has(message.id)} />)}
+      {messages.map((message, index) => <MessageBubble key={message.id} message={message} onTypingComplete={followEnd} typing={!streamedIds.has(message.id) && !initialIdsRef.current?.has(message.id)} onSaveToDevlog={message.role === "assistant" && message.content.trim().length >= 10 ? () => saveToDevlog(index) : undefined} />)}
       {showStreaming && <article aria-label="Você" className="flex justify-end gap-3"><div className="min-w-0 max-w-2xl rounded-xl border border-lime-400/30 bg-lime-400/10 px-4 py-3 text-sm leading-6"><p className="whitespace-pre-wrap break-words">{streaming.question}</p></div><UserRound aria-hidden="true" className="mt-1 size-5 shrink-0 text-zinc-400" /></article>}
       {showStreaming && streaming.answer && <article aria-label="Assistente respondendo" aria-busy="true" className="flex gap-3">
         <Bot aria-hidden="true" className="mt-1 size-5 shrink-0 text-lime-400" />
         {/* Texto parcial oculto de leitores de tela: a resposta completa é anunciada quando entra no histórico. */}
-        <div aria-hidden="true" className="min-w-0 max-w-2xl rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm leading-6"><p className="whitespace-pre-wrap break-words">{streaming.answer}<span className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 bg-lime-400 motion-safe:animate-pulse" /></p></div>
+        <div aria-hidden="true" className="min-w-0 max-w-2xl rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm leading-6"><Markdown content={streaming.answer} /><span className="mt-1 inline-block h-4 w-1.5 bg-lime-400 motion-safe:animate-pulse" /></div>
         <span className="sr-only" role="status">Assistente respondendo...</span>
       </article>}
       <AnimatePresence initial={false}>

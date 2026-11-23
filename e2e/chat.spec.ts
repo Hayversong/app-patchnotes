@@ -65,3 +65,105 @@ test("queda do WebSocket mostra aviso, bloqueia o envio e reconecta sozinho", as
   await expect(alert).toBeHidden({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Enviar mensagem" })).toBeEnabled();
 });
+
+test("resposta do assistente vai para o formulário do devlog para revisar antes de salvar", async ({ page }) => {
+  await openChat(page);
+  const message = page.locator("#message");
+  const stamp = Date.now();
+  const question = `ow mano me ajuda com uma ideia de power-up de pulo ${stamp}`;
+  await message.fill(question);
+  await message.press("Enter");
+  await expect(message).toBeEnabled({ timeout: 120_000 });
+
+  const answer = page.getByRole("article", { name: "Assistente" }).last();
+  await answer.getByRole("button", { name: "Levar para o devlog" }).click();
+
+  await expect(page).toHaveURL(/\/devlog$/);
+  await expect(page.getByRole("status").filter({ hasText: "Veio do assistente" })).toBeVisible();
+  // O título não é a pergunta crua: vem de um título da resposta ou da pergunta sem o "ow mano me ajuda com".
+  const title = page.locator("#title");
+  await expect(title).not.toHaveValue("");
+  await expect(title).not.toHaveValue(question);
+  await expect(title).not.toHaveValue(/^ow mano/i);
+  await expect(page.locator("#content")).not.toHaveValue("");
+  await expect(page.locator("#tags")).toHaveValue(/^assistente/);
+
+  // Nada é salvo sozinho: a entrada só aparece depois de confirmar.
+  const savedTitle = await title.inputValue();
+  await expect(page.getByRole("heading", { name: savedTitle, exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Salvar entrada" }).click();
+  await expect(page.getByRole("heading", { name: savedTitle, exact: true })).toBeVisible();
+  await page.reload();
+  await expect(title).toHaveValue("");
+});
+
+test("devlog mostra Markdown formatado e sugere marcadores pelo texto", async ({ page }) => {
+  await page.goto("/devlog");
+  const title = `Patch formatado ${Date.now()}`;
+  await page.locator("#title").fill(title);
+  await page.locator("#content").fill("**Novidades:**\n- Pulo duplo com dash\n- Chefe com combo novo\n\n---\n\nAjustei o cooldown do ataque.");
+  const suggestions = page.getByRole("group", { name: "Marcadores sugeridos" });
+  await expect(suggestions.getByRole("button", { name: "Adicionar marcador combate" })).toBeVisible();
+  await suggestions.getByRole("button", { name: "Adicionar marcador movimento" }).click();
+  await expect(page.locator("#tags")).toHaveValue("movimento");
+  await expect(suggestions.getByRole("button", { name: "Adicionar marcador movimento" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Salvar entrada" }).click();
+
+  const entry = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(entry.locator("strong", { hasText: "Novidades:" })).toBeVisible();
+  await expect(entry.locator("li", { hasText: "Pulo duplo com dash" })).toBeVisible();
+  await expect(entry).not.toContainText("**");
+});
+
+test("apagar uma entrada pede confirmação e some da lista", async ({ page }) => {
+  await page.goto("/devlog");
+  const title = `Entrada para apagar ${Date.now()}`;
+  await page.locator("#title").fill(title);
+  await page.locator("#content").fill("Esta entrada existe só para ser apagada.");
+  await page.getByRole("button", { name: "Salvar entrada" }).click();
+  const card = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(card).toBeVisible();
+
+  // Cancelar não apaga.
+  await card.getByRole("button", { name: `Apagar entrada ${title}` }).click();
+  await card.getByRole("group", { name: "Confirmar exclusão" }).getByRole("button", { name: "Cancelar" }).click();
+  await expect(card.getByRole("group", { name: "Confirmar exclusão" })).toHaveCount(0);
+
+  await card.getByRole("button", { name: `Apagar entrada ${title}` }).click();
+  const deleted = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().includes("/api/devlog/entries/"));
+  await card.getByRole("group", { name: "Confirmar exclusão" }).getByRole("button", { name: "Apagar" }).click();
+  expect((await deleted).status()).toBe(204);
+  await expect(page.getByRole("status").filter({ hasText: `Entrada "${title}" apagada.` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
+});
+
+test("relatório do dia baixa um Markdown com as entradas de hoje", async ({ page }) => {
+  await page.goto("/devlog");
+  const title = `Entrada do relatório ${Date.now()}`;
+  await page.locator("#title").fill(title);
+  await page.locator("#content").fill("**Feito hoje:** pulo duplo com dash.");
+  await page.locator("#tags").fill("movimento");
+  await page.getByRole("button", { name: "Salvar entrada" }).click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+
+  await page.getByRole("button", { name: "Relatório do dia" }).click();
+  const panel = page.locator("#daily-report");
+  await expect(panel.getByRole("status")).toContainText(/\d+ entradas? neste dia/);
+  const download = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Baixar relatório (.md)" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^devlog-\d{4}-\d{2}-\d{2}\.md$/);
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  const text = Buffer.concat(chunks).toString("utf8");
+  expect(text).toContain("# Relatório do devlog:");
+  expect(text).toMatch(new RegExp(`## PATCH #\\d{3} · ${title}`));
+  expect(text).toContain("**Feito hoje:** pulo duplo com dash.");
+
+  // Um dia sem entradas gera só o resumo.
+  await panel.getByLabel("Dia", { exact: true }).fill("2020-01-01");
+  await expect(panel.getByRole("status")).toContainText("Nenhuma entrada neste dia");
+});
