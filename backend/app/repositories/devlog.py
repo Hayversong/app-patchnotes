@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import DevlogEntry
@@ -28,3 +28,9 @@ async def create(session: AsyncSession, *, user_id: uuid.UUID, title: str, conte
 
 async def count_for_user(session: AsyncSession, user_id: uuid.UUID) -> int:
     return await session.scalar(select(func.count()).select_from(DevlogEntry).where(DevlogEntry.user_id == user_id)) or 0
+
+
+async def delete_for_user(session: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID) -> bool:
+    """Apaga só se a entrada for da pessoa. Falso quando não existe ou é de outra conta (mesma resposta nos dois casos)."""
+    result = await session.execute(delete(DevlogEntry).where(DevlogEntry.id == entry_id, DevlogEntry.user_id == user_id))
+    return bool(result.rowcount)

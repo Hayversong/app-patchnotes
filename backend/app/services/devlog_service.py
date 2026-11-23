@@ -43,3 +43,11 @@ async def list_entries(session: AsyncSession, user_id: uuid.UUID, *, limit: int,
 async def create_entry(session: AsyncSession, user_id: uuid.UUID, data: CreateDevlogRequest) -> DevlogEntry:
     tags = list(dict.fromkeys(tag.strip() for tag in (data.tags or []) if tag.strip()))
     return await devlog_repo.create(session, user_id=user_id, title=data.title, content=data.content, tags=tags)
+
+
+ENTRY_NOT_FOUND_MESSAGE = "Entrada não encontrada. Ela pode já ter sido apagada."
+
+
+async def delete_entry(session: AsyncSession, user_id: uuid.UUID, entry_id: uuid.UUID) -> None:
+    if not await devlog_repo.delete_for_user(session, user_id, entry_id):
+        raise ApiError(404, ENTRY_NOT_FOUND_MESSAGE)

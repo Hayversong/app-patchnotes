@@ -178,7 +178,7 @@ O Swagger em **http://localhost:8000/docs** lista todos os endpoints REST, com o
 | Chat | `GET /api/chat/history` · `POST /api/chat/send` · WebSocket `/ws/chat` |
 | Dashboard | `GET /api/dashboard/metrics` · `activity-heatmap` · `token-usage?period=7d\|30d` · `entries-by-tag` · `token-balance` |
 | Tokens | `GET /api/tokens/balance` · `GET /api/tokens/history` · `POST /api/tokens/recharge` |
-| Devlog e perfil | `GET/POST /api/devlog/entries` · `GET/PATCH /api/profile` |
+| Devlog e perfil | `GET/POST /api/devlog/entries` · `DELETE /api/devlog/entries/{id}` · `GET/PATCH /api/profile` |
 
 ## Testes e verificações
 

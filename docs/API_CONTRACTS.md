@@ -233,6 +233,12 @@ A resposta ganha `nextCursor?: string`, presente **só** quando há mais página
 
 Erros: `400` · `401` · `500`.
 
+### `DELETE /devlog/entries/{id}` 🔒
+
+*(Parte 2)* Apaga uma entrada da própria conta. Resposta `204` sem corpo. Uma entrada de outra conta recebe a mesma resposta de uma que não existe (`404`), para não revelar ids alheios. Conta no mesmo limite de escrita do `POST` (30 por minuto por conta). O total, o mapa de calor e os marcadores do dashboard passam a ignorar a entrada; os números de patch das entradas seguintes são recalculados.
+
+Erros: `400` (id inválido) · `401` · `404` · `429` · `500`.
+
 ---
 
 ## Chat
