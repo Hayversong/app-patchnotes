@@ -1,7 +1,6 @@
 "use client"
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { motion, useReducedMotion } from "motion/react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { LoaderCircle } from "lucide-react"
@@ -12,7 +11,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "game-button bg-primary text-primary-foreground hover:bg-lime-300",
+        default: "game-button bg-primary font-semibold text-primary-foreground hover:bg-lime-300",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -52,12 +51,10 @@ const Button = forwardRef<HTMLButtonElement, ButtonPrimitive.Props & VariantProp
   render,
   ...props
 }, ref) {
-  const reduced = useReducedMotion()
-  const interactive = variant === "default" && !disabled && !loading && !reduced
   return (
     <ButtonPrimitive
       ref={ref}
-      render={render ?? <motion.button whileTap={interactive ? { scale: 0.97 } : undefined} transition={{ type: "spring", stiffness: 450, damping: 28 }} />}
+      render={render ?? <button />}
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}

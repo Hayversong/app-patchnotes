@@ -6,7 +6,8 @@ export type DevlogEntry = {
   createdAt: string;
 };
 
-export type DevlogEntriesResponse = { entries: DevlogEntry[] };
+// nextCursor só vem quando há mais páginas (GET /devlog/entries?cursor=...).
+export type DevlogEntriesResponse = { entries: DevlogEntry[]; nextCursor?: string };
 
 export type CreateDevlogRequest = {
   title: string;

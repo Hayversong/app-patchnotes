@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Query, Request, status
+import uuid
+
+from fastapi import APIRouter, Query, Request, Response, status
 
 from app.core.rate_limit import enforce
 from app.routers.deps import CurrentUser, SessionDep
@@ -28,3 +30,10 @@ async def create_entry(body: CreateDevlogRequest, request: Request, user: Curren
     await enforce(request, "devlog-write", str(user.id), limit=DEVLOG_WRITES_PER_MINUTE, window_seconds=60)
     entry = await devlog_service.create_entry(session, user.id, body)
     return CreateDevlogResponse(entry=DevlogEntryOut.model_validate(entry, from_attributes=True))
+
+
+@router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+async def delete_entry(entry_id: uuid.UUID, request: Request, user: CurrentUser, session: SessionDep) -> Response:
+    await enforce(request, "devlog-write", str(user.id), limit=DEVLOG_WRITES_PER_MINUTE, window_seconds=60)
+    await devlog_service.delete_entry(session, user.id, entry_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

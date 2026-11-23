@@ -7,6 +7,7 @@ from tests.conftest import Harness
 PROTECTED = [
     ("GET", "/api/profile"), ("PATCH", "/api/profile"),
     ("GET", "/api/devlog/entries"), ("POST", "/api/devlog/entries"),
+    ("DELETE", "/api/devlog/entries/00000000-0000-0000-0000-000000000000"),
     ("GET", "/api/chat/history"), ("POST", "/api/chat/send"),
     ("GET", "/api/dashboard/metrics"), ("GET", "/api/dashboard/activity-heatmap"),
     ("GET", "/api/dashboard/token-usage"), ("GET", "/api/dashboard/entries-by-tag"),
@@ -33,16 +34,16 @@ def test_profile_get_and_partial_update(harness: Harness, user: dict) -> None:
     assert profile["name"] == "Pessoa Teste" and profile["bio"] == "Faço jogos de plataforma."
     assert profile["githubUrl"] == "https://github.com/exemplo" and profile["email"] == "pessoa@patchnotes.dev"
 
+    # avatarUrl é só de leitura: uma URL externa enviada no PATCH é ignorada (a foto vai por PUT /profile/avatar).
     renamed = harness.client.patch("/api/profile", headers=headers, json={"name": "Novo Nome", "avatarUrl": "https://cdn.exemplo.dev/a.png", "githubUrl": ""})
     assert renamed.json()["user"]["githubUrl"] == ""
     me = harness.client.get("/api/auth/me", headers=headers).json()["user"]
-    assert me["name"] == "Novo Nome" and me["avatarUrl"] == "https://cdn.exemplo.dev/a.png"
+    assert me["name"] == "Novo Nome" and "avatarUrl" not in me
 
 
 @pytest.mark.parametrize("payload, field", [
     ({"name": "A"}, "name"),
     ({"bio": "x" * 241}, "bio"),
-    ({"avatarUrl": "não-é-url"}, "avatarUrl"),
     ({"githubUrl": "javascript:alert(1)"}, "githubUrl"),
 ])
 def test_profile_validation(harness: Harness, user: dict, payload: dict, field: str) -> None:
@@ -89,6 +90,35 @@ def test_users_only_see_their_own_data(harness: Harness, user: dict) -> None:
     harness.client.post("/api/devlog/entries", headers=harness.auth(user["token"]), json={"title": "Privado", "content": "Somente da primeira pessoa."})
     assert harness.client.get("/api/devlog/entries", headers=harness.auth(other["token"])).json() == {"entries": []}
     assert harness.client.get("/api/dashboard/metrics", headers=harness.auth(other["token"])).json()["totalEntries"] == 0
+
+
+def test_devlog_delete_removes_entry_and_updates_metrics(harness: Harness, user: dict) -> None:
+    headers = harness.auth(user["token"])
+    keep = harness.client.post("/api/devlog/entries", headers=headers, json={"title": "Fica", "content": "Esta entrada continua.", "tags": ["ui"]}).json()["entry"]
+    gone = harness.client.post("/api/devlog/entries", headers=headers, json={"title": "Sai", "content": "Esta entrada vai embora.", "tags": ["audio"]}).json()["entry"]
+    response = harness.client.delete(f"/api/devlog/entries/{gone['id']}", headers=headers)
+    assert response.status_code == 204 and response.content == b""
+    assert [item["id"] for item in harness.client.get("/api/devlog/entries", headers=headers).json()["entries"]] == [keep["id"]]
+    assert harness.client.get("/api/dashboard/metrics", headers=headers).json()["totalEntries"] == 1
+    tags = harness.client.get("/api/dashboard/entries-by-tag", headers=headers).json()
+    assert "audio" not in str(tags)
+    # Apagar de novo: 404, sem efeito colateral.
+    again = harness.client.delete(f"/api/devlog/entries/{gone['id']}", headers=headers)
+    assert again.status_code == 404 and again.json()["message"].startswith("Entrada não encontrada")
+
+
+def test_devlog_delete_never_touches_other_users_entries(harness: Harness, user: dict) -> None:
+    other = harness.register(email="outra-delete@patchnotes.dev")
+    entry = harness.client.post("/api/devlog/entries", headers=harness.auth(user["token"]), json={"title": "Minha", "content": "Só eu posso apagar."}).json()["entry"]
+    response = harness.client.delete(f"/api/devlog/entries/{entry['id']}", headers=harness.auth(other["token"]))
+    # Mesma resposta de "não existe": não revela que o id pertence a outra conta.
+    assert response.status_code == 404
+    assert [item["id"] for item in harness.client.get("/api/devlog/entries", headers=harness.auth(user["token"])).json()["entries"]] == [entry["id"]]
+
+
+def test_devlog_delete_rejects_invalid_id(harness: Harness, user: dict) -> None:
+    response = harness.client.delete("/api/devlog/entries/nao-e-um-uuid", headers=harness.auth(user["token"]))
+    assert response.status_code == 400
 
 
 def test_profile_update_does_not_undo_concurrent_password_reset(harness: Harness, user: dict) -> None:

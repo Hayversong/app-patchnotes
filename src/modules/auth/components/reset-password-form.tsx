@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -10,30 +10,15 @@ import { Feedback, LoadingState } from "@/components/ui/feedback";
 import { getApiErrorMessage } from "@/lib/axios";
 import { formOptions } from "@/lib/form-options";
 import { useResetPasswordMutation } from "@/modules/auth/hooks/use-auth";
+import { useFragmentToken } from "@/modules/auth/hooks/use-fragment-token";
 import { resetPasswordSchema, type ResetPasswordFormData } from "@/modules/auth/schemas/reset-password.schema";
 import { AnimatedInput } from "./animated-input";
 import { AuthItem } from "./auth-motion";
 
 const linkClass = "font-medium text-lime-400 underline underline-offset-4 hover:text-lime-300";
 
-/** Lê o token do fragmento (#token=...) e o remove da barra de endereço logo em seguida. */
-function useResetTokenFromFragment(): string | null | undefined {
-  const [token, setToken] = useState<string | null | undefined>(undefined);
-  // O ref guarda o token lido: o efeito pode rodar de novo (StrictMode) depois que o fragmento já foi apagado.
-  const captured = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    if (captured.current === undefined) {
-      const value = new URLSearchParams(window.location.hash.slice(1)).get("token");
-      captured.current = value && value.length >= 20 ? value : null;
-      if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname);
-    }
-    setToken(captured.current);
-  }, []);
-  return token;
-}
-
 export function ResetPasswordForm() {
-  const token = useResetTokenFromFragment();
+  const token = useFragmentToken();
   const resetPassword = useResetPasswordMutation();
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -71,12 +56,12 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} onChange={() => setServerError(null)} aria-busy={resetPassword.isPending} noValidate>
+    <form method="post" onSubmit={onSubmit} onChange={() => setServerError(null)} aria-busy={resetPassword.isPending} noValidate>
       <fieldset className="min-w-0 space-y-5" disabled={resetPassword.isPending}>
         <AuthItem><AnimatedInput id="password" autoFocus label="Nova senha" hint="Use pelo menos 8 caracteres." type="password" autoComplete="new-password" error={touchedFields.password || isSubmitted ? errors.password?.message : undefined} success={Boolean(touchedFields.password && !errors.password)} {...register("password")} /></AuthItem>
         <AuthItem><AnimatedInput id="passwordConfirmation" label="Confirme a nova senha" type="password" autoComplete="new-password" error={touchedFields.passwordConfirmation || isSubmitted ? errors.passwordConfirmation?.message : undefined} success={Boolean(touchedFields.passwordConfirmation && !errors.passwordConfirmation)} {...register("passwordConfirmation")} /></AuthItem>
         {serverError && <AuthItem><Feedback error>{serverError}</Feedback><p className="mt-2 text-sm"><Link href="/forgot-password" className={linkClass}>Solicitar um novo link</Link></p></AuthItem>}
-        <AuthItem><Button type="submit" className="w-full motion-safe:hover:scale-[1.01]" loading={resetPassword.isPending} loadingText="Salvando...">Redefinir senha</Button></AuthItem>
+        <AuthItem><Button type="submit" className="w-full" loading={resetPassword.isPending} loadingText="Salvando...">Redefinir senha</Button></AuthItem>
       </fieldset>
     </form>
   );

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 function Card({ className, size = "default", variant = "default", ...props }: React.ComponentProps<"div"> & { size?: "default" | "sm"; variant?: "default" | "stat" | "achievement" }) {
-  return <div data-slot="card" data-size={size} data-variant={variant} className={cn("game-surface rounded-lg border border-zinc-800 bg-zinc-950 text-sm text-card-foreground [--card-padding:1.5rem]", size === "sm" && "[--card-padding:1rem]", variant !== "default" && "stat-card relative rounded-sm", variant === "achievement" && "achievement-card", className)} {...props} />;
+  return <div data-slot="card" data-size={size} data-variant={variant} className={cn("game-surface rounded-lg border border-zinc-800 bg-zinc-950 text-sm text-card-foreground [--card-padding:1.5rem]", size === "sm" && "[--card-padding:1rem]", variant !== "default" && "stat-card relative", variant === "achievement" && "achievement-card", className)} {...props} />;
 }
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="card-header" className={cn("flex flex-col gap-2 p-[var(--card-padding)]", className)} {...props} />;
