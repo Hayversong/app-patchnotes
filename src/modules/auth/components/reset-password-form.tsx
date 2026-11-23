@@ -61,7 +61,7 @@ export function ResetPasswordForm() {
         <AuthItem><AnimatedInput id="password" autoFocus label="Nova senha" hint="Use pelo menos 8 caracteres." type="password" autoComplete="new-password" error={touchedFields.password || isSubmitted ? errors.password?.message : undefined} success={Boolean(touchedFields.password && !errors.password)} {...register("password")} /></AuthItem>
         <AuthItem><AnimatedInput id="passwordConfirmation" label="Confirme a nova senha" type="password" autoComplete="new-password" error={touchedFields.passwordConfirmation || isSubmitted ? errors.passwordConfirmation?.message : undefined} success={Boolean(touchedFields.passwordConfirmation && !errors.passwordConfirmation)} {...register("passwordConfirmation")} /></AuthItem>
         {serverError && <AuthItem><Feedback error>{serverError}</Feedback><p className="mt-2 text-sm"><Link href="/forgot-password" className={linkClass}>Solicitar um novo link</Link></p></AuthItem>}
-        <AuthItem><Button type="submit" className="w-full motion-safe:hover:scale-[1.01]" loading={resetPassword.isPending} loadingText="Salvando...">Redefinir senha</Button></AuthItem>
+        <AuthItem><Button type="submit" className="w-full" loading={resetPassword.isPending} loadingText="Salvando...">Redefinir senha</Button></AuthItem>
       </fieldset>
     </form>
   );

@@ -49,7 +49,7 @@ export function RegisterForm() {
       <AuthItem><AnimatedInput id="password" label="Senha" hint="Use pelo menos 8 caracteres." type="password" autoComplete="new-password" error={touchedFields.password || isSubmitted ? errors.password?.message : undefined} success={Boolean(touchedFields.password && !errors.password)} {...register("password")} /></AuthItem>
       <AuthItem><AnimatedInput id="passwordConfirmation" label="Confirme a senha" hint="Digite novamente a senha escolhida." type="password" autoComplete="new-password" error={touchedFields.passwordConfirmation || isSubmitted ? errors.passwordConfirmation?.message : undefined} success={Boolean(touchedFields.passwordConfirmation && !errors.passwordConfirmation)} {...register("passwordConfirmation")} /></AuthItem>
       {serverError ? <AuthItem><Feedback error>{serverError}</Feedback></AuthItem> : null}
-      <AuthItem><Button type="submit" className="w-full motion-safe:hover:scale-[1.01]" loading={registerMutation.isPending} loadingText="Criando conta...">Criar conta</Button></AuthItem>
+      <AuthItem><Button type="submit" className="w-full" loading={registerMutation.isPending} loadingText="Criando conta...">Criar conta</Button></AuthItem>
     </fieldset>
     </form>
   );

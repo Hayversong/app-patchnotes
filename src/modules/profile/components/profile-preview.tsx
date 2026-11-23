@@ -45,12 +45,12 @@ export function ProfilePreview({ name, bio, githubUrl, avatarUrl }: PreviewProps
 
   return <div className="space-y-4">
     <Card className="overflow-hidden">
-      <div aria-hidden="true" className="h-20 bg-[radial-gradient(circle_at_20%_20%,rgb(163_230_53/0.35),transparent_55%),radial-gradient(circle_at_85%_30%,rgb(20_184_166/0.3),transparent_50%)] bg-zinc-900" />
+      <div aria-hidden="true" className="relative h-20 bg-[radial-gradient(circle_at_20%_20%,rgb(163_230_53/0.35),transparent_55%),radial-gradient(circle_at_85%_30%,rgb(101_163_13/0.28),transparent_50%)] bg-zinc-900"><div className="scanlines absolute inset-0 opacity-60" /></div>
       <CardContent className="-mt-10 space-y-4">
         <Avatar name={displayName} src={avatarUrl} sizes="80px" className="size-20 rounded-xl border-2 border-zinc-950 text-xl shadow-lg" />
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-lime-400">Prévia do perfil</p>
-          <p className="mt-1 break-words text-xl font-semibold">{displayName}</p>
+          <p className="mt-1 break-words font-pixel text-2xl font-semibold tracking-wide">{displayName}</p>
           <p className={cn("mt-2 break-words text-sm leading-6", bio.trim() ? "text-zinc-300" : "italic text-zinc-500")}>{bio.trim() || "Escreva uma bio para contar no que você está trabalhando."}</p>
           {handle && <a href={githubUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex max-w-full items-center gap-2 text-sm text-zinc-400 hover:text-lime-300"><Link2 aria-hidden="true" className="size-4 shrink-0" /><span className="truncate">{handle}</span></a>}
         </div>
@@ -58,7 +58,7 @@ export function ProfilePreview({ name, bio, githubUrl, avatarUrl }: PreviewProps
           {stats.map(({ label, value, icon: Icon }) => <div key={label} className="flex min-w-0 flex-col items-center rounded-md bg-zinc-900/60 px-2 py-3 text-center">
             <Icon aria-hidden="true" className="size-4 text-lime-400" />
             <dt className="order-last max-w-full truncate text-[11px] text-zinc-500">{label}</dt>
-            <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">{value ?? "–"}</dd>
+            <dd className="mt-1 font-pixel text-xl font-semibold tabular-nums">{value ?? "–"}</dd>
           </div>)}
         </dl>
         {topTags.length > 0 && <div>
@@ -70,7 +70,7 @@ export function ProfilePreview({ name, bio, githubUrl, avatarUrl }: PreviewProps
     <Card size="sm">
       <CardHeader className="pb-3"><CardTitle className="text-base">Perfil completo</CardTitle><CardDescription>{done} de {checklist.length} itens preenchidos</CardDescription></CardHeader>
       <CardContent className="space-y-3">
-        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true"><div className="h-full rounded-full bg-lime-400 transition-[width]" style={{ width: `${(done / checklist.length) * 100}%` }} /></div>
+        <div className="segmented h-2.5 overflow-hidden bg-zinc-800" aria-hidden="true"><div className="h-full bg-lime-400 transition-[width]" style={{ width: `${(done / checklist.length) * 100}%` }} /></div>
         <ul className="grid grid-cols-2 gap-2 text-xs">
           {checklist.map((item) => <li key={item.label} className={cn("flex items-center gap-2", item.done ? "text-zinc-300" : "text-zinc-500")}>
             <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-full border", item.done ? "border-lime-400 bg-lime-400 text-zinc-950" : "border-zinc-700")}>{item.done && <Check aria-hidden="true" className="size-3" />}</span>

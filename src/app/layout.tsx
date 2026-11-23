@@ -9,6 +9,13 @@ const geistSans = localFont({
   variable: "--font-geist-sans",
   weight: "100 900",
 });
+// Pixelify Sans (SIL Open Font License): fonte de títulos e números, a cara de jogo do app.
+const pixel = localFont({
+  src: "./fonts/PixelifySans.woff2",
+  variable: "--font-pixel",
+  weight: "400 700",
+  display: "swap",
+});
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
   variable: "--font-geist-mono",
@@ -31,7 +38,7 @@ export default async function RootLayout({
   return (
     <html lang="pt-BR" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${pixel.variable} antialiased`}
       >
         <AppProviders>{children}</AppProviders>
       </body>

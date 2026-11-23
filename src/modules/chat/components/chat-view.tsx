@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 
 import { TextareaField } from "@/components/form-field";
 import { PageHeading } from "@/components/page-heading";
+import { PixelField } from "@/components/pixel-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState, Feedback, LoadingState } from "@/components/ui/feedback";
@@ -31,7 +32,7 @@ const SUGGESTIONS = [
 const MAX_CONTEXT = 1_500;
 
 function SuggestionButton({ title, prompt, onPick }: { title: string; prompt: string; onPick: (text: string) => void }) {
-  return <button type="button" onClick={() => onPick(prompt)} className="group rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-left sm:p-4 transition-colors hover:border-lime-400/40 hover:bg-lime-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
+  return <button type="button" onClick={() => onPick(prompt)} className="group game-surface rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-left sm:p-4 transition-colors hover:border-lime-400/40 hover:bg-lime-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400">
     <span className="flex items-start gap-2 text-sm font-medium leading-5 text-zinc-200 group-hover:text-lime-300"><Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-lime-400" />{title}</span>
     <span className="mt-1.5 line-clamp-2 hidden text-xs leading-5 text-zinc-500 sm:block">{prompt}</span>
   </button>;
@@ -45,7 +46,7 @@ function ChatSidePanel({ onPick }: { onPick: (text: string) => void }) {
   return <div className="sticky top-8 space-y-4">
     <Card size="sm"><CardContent className="space-y-2">
       <p className="flex items-center gap-2 text-xs text-zinc-500"><Coins aria-hidden="true" className="size-3.5 text-lime-400" />Saldo de tokens</p>
-      <p className="font-mono text-xl font-semibold tabular-nums">{balance.data ? balance.data.balance.toLocaleString("pt-BR") : "–"}</p>
+      <p className="font-pixel text-2xl font-semibold tabular-nums">{balance.data ? balance.data.balance.toLocaleString("pt-BR") : "–"}</p>
       <Link href="/tokens" className="text-xs text-lime-400 hover:text-lime-300">Ver extrato e recargas</Link>
     </CardContent></Card>
     <Card size="sm">
@@ -175,9 +176,10 @@ export function ChatView() {
     <section className="flex-1 space-y-5" role="log" aria-label="Conversa com o assistente" aria-relevant="additions text">
       {chatHistory.isLoading && <LoadingState label="Carregando conversa..." />}
       {chatHistory.isError && <ErrorState message="Não foi possível carregar o histórico da conversa." hint="Você ainda pode enviar novas mensagens. Tente recarregar o histórico." pending={chatHistory.isFetching} retry={() => void chatHistory.refetch()} />}
-      {!chatHistory.isLoading && !chatHistory.isError && messages.length === 0 && !showStreaming && <div className="rounded-xl border border-dashed border-zinc-800 p-5 sm:p-6">
-        <div className="text-center"><h2 className="text-base font-medium">Comece uma conversa</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Peça ajuda com uma mecânica, organize decisões ou transforme seu progresso em notas de atualização.</p></div>
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">{SUGGESTIONS.map((item) => <SuggestionButton key={item.title} {...item} onPick={pickPrompt} />)}</div>
+      {!chatHistory.isLoading && !chatHistory.isError && messages.length === 0 && !showStreaming && <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950/60 p-5 pb-20 sm:p-8 sm:pb-24">
+        <PixelField seed={41} cols={60} rows={10} className="absolute inset-x-0 bottom-0 h-28 w-full opacity-70 [mask-image:linear-gradient(to_top,black_20%,transparent)]" />
+        <div className="relative text-center"><span aria-hidden="true" className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl border border-lime-400/25 bg-lime-400/10 shadow-[0_0_24px_rgb(163_230_53/0.18)]"><Bot className="size-6 text-lime-300" /></span><h2 className="text-lg font-semibold tracking-tight">Comece uma conversa</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Peça ajuda com uma mecânica, organize decisões ou transforme seu progresso em notas de atualização.</p></div>
+        <div className="relative mt-6 grid grid-cols-2 gap-2 sm:gap-3">{SUGGESTIONS.map((item) => <SuggestionButton key={item.title} {...item} onPick={pickPrompt} />)}</div>
       </div>}
       {messages.map((message) => <MessageBubble key={message.id} message={message} onTypingComplete={followEnd} typing={!streamedIds.has(message.id) && !initialIdsRef.current?.has(message.id)} />)}
       {showStreaming && <article aria-label="Você" className="flex justify-end gap-3"><div className="min-w-0 max-w-2xl rounded-xl border border-lime-400/30 bg-lime-400/10 px-4 py-3 text-sm leading-6"><p className="whitespace-pre-wrap break-words">{streaming.question}</p></div><UserRound aria-hidden="true" className="mt-1 size-5 shrink-0 text-zinc-400" /></article>}

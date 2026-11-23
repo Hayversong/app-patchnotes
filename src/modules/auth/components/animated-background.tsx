@@ -13,8 +13,8 @@ export function AnimatedBackground() {
   const reduced = useReducedMotion();
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#050806]">
-      <div className="absolute inset-0 bg-[linear-gradient(135deg,#050806_0%,#0a160e_48%,#06110d_100%)]" />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-[#070907] opacity-70">
+      <div className="absolute inset-0 bg-[linear-gradient(135deg,#070907_0%,#0b130b_55%,#070907_100%)]" />
 
       <motion.div
         className="absolute -left-[24rem] -top-[30rem] h-[72rem] w-[72rem] rounded-full bg-[radial-gradient(circle,rgba(190,242,100,0.52)_0%,rgba(132,204,22,0.28)_28%,rgba(77,124,15,0.1)_52%,transparent_72%)] mix-blend-screen will-change-transform"
@@ -23,7 +23,7 @@ export function AnimatedBackground() {
       />
 
       <motion.div
-        className="absolute -right-[25rem] -top-[16rem] h-[68rem] w-[68rem] rounded-full bg-[radial-gradient(circle,rgba(45,212,191,0.42)_0%,rgba(16,185,129,0.22)_32%,rgba(6,95,70,0.09)_54%,transparent_72%)] mix-blend-screen will-change-transform"
+        className="absolute -right-[25rem] -top-[16rem] h-[68rem] w-[68rem] rounded-full bg-[radial-gradient(circle,rgba(132,204,22,0.3)_0%,rgba(77,124,15,0.18)_32%,rgba(26,46,5,0.09)_54%,transparent_72%)] mix-blend-screen will-change-transform"
         animate={reduced ? undefined : { x: [0, -135, -45], y: [0, 105, 35], scale: [1, 0.94, 1.08], opacity: [0.68, 0.94, 0.74] }}
         transition={{ ...ambientTransition, duration: 28, delay: 1.5 }}
       />

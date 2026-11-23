@@ -27,13 +27,13 @@ function BalanceCard({ balance }: { balance: TokenBalance }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">Saldo atual</p>
-          <p className={cn("mt-2 font-mono text-3xl font-semibold tabular-nums", low ? "text-amber-300" : "text-foreground")}><AnimatedNumber value={balance.balance} format="number" /> <span className="text-base text-zinc-500">tokens</span></p>
+          <p className={cn("mt-2 font-pixel text-4xl font-semibold tabular-nums", low ? "text-amber-300" : "text-foreground")}><AnimatedNumber value={balance.balance} format="number" /> <span className="text-base text-zinc-500">tokens</span></p>
         </div>
         <span className="flex size-9 items-center justify-center rounded-sm border border-lime-400/20 bg-lime-400/5"><Coins aria-hidden="true" className="size-4 text-lime-400" /></span>
       </div>
       <div>
-        <div className="h-2 overflow-hidden rounded-full bg-zinc-800" role="progressbar" aria-label="Consumo do mês" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usedPercent}>
-          <div className={cn("h-full rounded-full transition-[width]", low ? "bg-amber-400" : "bg-lime-400")} style={{ width: `${usedPercent}%` }} />
+        <div className="segmented h-3 overflow-hidden bg-zinc-800" role="progressbar" aria-label="Consumo do mês" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usedPercent}>
+          <div className={cn("h-full shadow-[0_0_12px_rgb(163_230_53/0.5)] transition-[width]", low ? "bg-amber-400" : "bg-lime-400")} style={{ width: `${usedPercent}%` }} />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{number(balance.used)} de {number(balance.limit)} usados ({balance.used > 0 && usedPercent === 0 ? "menos de 1" : usedPercent}%)</p>
       </div>

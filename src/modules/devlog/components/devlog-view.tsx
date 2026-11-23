@@ -18,12 +18,14 @@ import { cn } from "@/lib/utils";
 import { formOptions } from "@/lib/form-options";
 import { useCreateDevlogEntry, useDevlogEntries } from "@/modules/devlog/hooks/use-devlog";
 import { devlogSchema, type DevlogFormData } from "@/modules/devlog/schemas/devlog.schema";
+import { useDashboardMetrics } from "@/modules/dashboard/hooks/use-dashboard";
 
 export function DevlogView() {
   const entries = useDevlogEntries();
   const createEntry = useCreateDevlogEntry();
   const [feedback, setFeedback] = useState<{ message: string; error?: boolean } | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const metrics = useDashboardMetrics();
   const allEntries = useMemo(() => entries.data?.entries ?? [], [entries.data]);
   const tagCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -31,6 +33,13 @@ export function DevlogView() {
     return [...counts].sort((a, b) => b[1] - a[1]);
   }, [allEntries]);
   const activeFilter = tagFilter && tagCounts.some(([tag]) => tag === tagFilter) ? tagFilter : null;
+  // Cada entrada é um "patch" do jogo: a mais antiga é o #001. A lista vem da mais nova para a mais antiga,
+  // então o número sai do total de entradas (métricas) menos a posição na lista.
+  const total = metrics.isFetching || entries.isFetching ? undefined : metrics.data?.totalEntries;
+  const patchNumber = (entryId: string) => {
+    const index = allEntries.findIndex((entry) => entry.id === entryId);
+    return total === undefined || index < 0 || total - index < 1 ? null : total - index;
+  };
   const visible = activeFilter ? allEntries.filter((entry) => entry.tags.includes(activeFilter)) : allEntries;
   const { register, handleSubmit, reset, setFocus, formState: { errors, touchedFields, isSubmitted, isDirty } } = useForm<DevlogFormData>({
     ...formOptions, resolver: zodResolver(devlogSchema), defaultValues: { title: "", content: "", tags: "" },
@@ -70,7 +79,7 @@ export function DevlogView() {
           <AnimatedGroup className="space-y-4">
           {visible.map((entry) => (
             <Card key={entry.id}><CardContent>
-              <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="break-words text-lg font-semibold">{entry.title}</h2><time dateTime={entry.createdAt} className="font-mono text-xs text-zinc-500">{new Date(entry.createdAt).toLocaleString("pt-BR")}</time></div>
+              <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0">{patchNumber(entry.id) !== null && <p className="mb-1 font-pixel text-sm tracking-wider text-lime-400">PATCH #{String(patchNumber(entry.id)).padStart(3, "0")}</p>}<h2 className="break-words text-lg font-semibold">{entry.title}</h2></div><time dateTime={entry.createdAt} className="font-mono text-xs text-zinc-500">{new Date(entry.createdAt).toLocaleString("pt-BR")}</time></div>
               <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-400">{entry.content}</p>
               {entry.tags.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{entry.tags.map((tag, index) => <Badge key={tag + index} variant="secondary">{tag}</Badge>)}</div>}
             </CardContent></Card>

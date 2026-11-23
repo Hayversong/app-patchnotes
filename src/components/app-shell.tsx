@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { SidebarLabel } from "@/components/motion-primitives/sidebar-label";
-import { TransitionPanel } from "@/components/motion-primitives/transition-panel";
+import { BrandMark } from "@/components/brand-mark";
 import { SidebarGradientBackground } from "@/components/effects/sidebar-gradient-background";
 
 import { Button } from "@/components/ui/button";
@@ -64,11 +64,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside aria-label="Menu lateral" className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] flex-col overflow-y-auto overflow-x-hidden border-r border-zinc-800 bg-zinc-950 px-3 py-5 md:flex">
         <SidebarGradientBackground />
         <div className="relative z-10 flex min-h-full flex-1 flex-col">
-        <div className={cn("flex h-28 shrink-0 gap-3", collapsed ? "flex-col items-center justify-center" : "items-center justify-between")}>
-          <Link href="/dashboard" aria-label="Patchnotes — Dashboard" className="flex h-11 min-w-0 items-center px-2 font-mono text-sm font-semibold tracking-[0.18em] text-lime-400">
-            <TransitionPanel activeIndex={collapsed ? 0 : 1} className="relative overflow-hidden">
-              {[<span key="mark" aria-hidden="true" className="text-xl">P<span className="text-xs">/</span></span>, <span key="name">PATCHNOTES</span>]}
-            </TransitionPanel>
+        <div className={cn("flex h-20 shrink-0 gap-3", collapsed ? "flex-col items-center justify-center" : "items-center justify-between")}>
+          <Link href="/dashboard" aria-label="Patchnotes — Dashboard" className="flex h-11 min-w-0 items-center px-2">
+            <BrandMark />
+            <SidebarLabel collapsed={collapsed}><span className="font-pixel text-lg font-semibold text-zinc-50">patch<span className="text-lime-400">notes</span></span></SidebarLabel>
           </Link>
           <Tooltip label={toggleLabel}>
             <Button variant="ghost" size="icon" aria-label={toggleLabel} aria-expanded={!collapsed} aria-controls="desktop-navigation" onClick={toggleSidebar}>
@@ -76,17 +75,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
           </Tooltip>
         </div>
-        <nav id="desktop-navigation" aria-label="Navegação principal" className="mb-6 mt-8 shrink-0 space-y-2">
+        <nav id="desktop-navigation" aria-label="Navegação principal" className="mb-6 mt-6 shrink-0 space-y-1">
+          {!collapsed && <p aria-hidden="true" className="px-3 pb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">Projeto</p>}
           {navigation.map(({ href, label, icon: Icon }) => (
             <Tooltip key={href} label={label} enabled={collapsed}>
-              <Link href={href} aria-label={label} aria-current={pathname === href ? "page" : undefined} className={cn("flex min-h-11 items-center rounded-md border border-transparent px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-foreground", collapsed && "justify-center px-0", pathname === href && "border-lime-400/20 bg-zinc-900 text-lime-400")}>
+              <Link href={href} aria-label={label} aria-current={pathname === href ? "page" : undefined} className={cn("relative flex min-h-11 items-center rounded-md px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-zinc-900/80 hover:text-zinc-100", collapsed && "justify-center px-0", pathname === href && "bg-[linear-gradient(90deg,rgb(163_230_53/0.12),rgb(163_230_53/0.02))] text-lime-300 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-lime-400 before:shadow-[0_0_10px_rgb(163_230_53/0.6)] hover:bg-[linear-gradient(90deg,rgb(163_230_53/0.14),rgb(163_230_53/0.03))] hover:text-lime-200")}>
                 <Icon aria-hidden="true" className="size-5 shrink-0" /><SidebarLabel collapsed={collapsed}>{label}</SidebarLabel>
               </Link>
             </Tooltip>
           ))}
         </nav>
         <div className="mt-auto shrink-0 border-t border-zinc-800 pt-4">
-          <div className={cn("flex items-center", collapsed && "justify-center")}>
+          <div className={cn("flex items-center rounded-lg", !collapsed && "border border-zinc-800 bg-zinc-900/50 p-2", collapsed && "justify-center")}>
             <Avatar name={user?.name} src={user?.avatarUrl} />
             <SidebarLabel collapsed={collapsed}><span className="block truncate text-sm font-medium">{user?.name ?? (currentUser.isError ? "Conta indisponível" : "Carregando...")}</span><span className="block truncate text-xs text-zinc-500">{user?.email}</span></SidebarLabel>
           </div>
@@ -97,10 +97,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="md:pl-[var(--sidebar-width)]">
-        <header className="sticky top-0 z-20 flex border-b border-zinc-800 bg-background px-2 py-2 md:hidden">
+        <header className="sticky top-0 z-20 flex border-b border-zinc-800 bg-background/90 px-2 py-2 backdrop-blur-md md:hidden">
           <nav aria-label="Navegação principal" className="flex w-full items-center justify-around gap-1">
             {navigation.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={cn("flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] text-zinc-500", pathname === href && "text-lime-400")}><Icon aria-hidden="true" className="size-5" />{label}</Link>
+              <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={cn("flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] text-zinc-500", pathname === href && "bg-lime-400/10 text-lime-300")}><Icon aria-hidden="true" className="size-5" />{label}</Link>
             ))}
             <Button variant="ghost" aria-label="Sair da conta" onClick={logout} className="h-auto min-h-11 flex-col gap-1 px-2 py-2 text-[10px] text-zinc-400"><LogOut aria-hidden="true" className="size-5" />Sair</Button>
           </nav>

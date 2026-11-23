@@ -10,7 +10,7 @@ const badgeVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
-          "border-lime-400/20 bg-secondary text-secondary-foreground before:size-1 before:shrink-0 before:bg-lime-400 [a]:hover:bg-secondary/80",
+          "border-lime-400/20 bg-lime-400/[0.07] text-lime-200 before:size-1 before:shrink-0 before:rounded-full before:bg-lime-400 [a]:hover:bg-lime-400/15",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
         outline:
